@@ -2,9 +2,9 @@
 
 A semantic framework for autonomous factory digital twins. This ontology bridges low-level machine telemetry to high-level manufacturing logic, enabling AI agents to reason about physical manufacturing systems.
 
-## 🎯 Purpose
+## Purpose
 
-This ontology turns physical factory chaos into structured, actionable intelligence. It defines how software "thinks" about:
+This ontology turns physical factory chaos into structured, actionable intelligence. It defines how software thinks about:
 
 - **Machines** — CNC, robots, 3D printers, their states and capabilities
 - **Sensors** — What they observe, their data streams, sampling rates
@@ -12,52 +12,48 @@ This ontology turns physical factory chaos into structured, actionable intellige
 - **Operations** — Manufacturing actions, tooling, materials
 - **Anomalies** — Fault detection, alerts, severity classification
 
-## 📁 Structure
+## Structure
 
 ```
 saeki-factory-ontology/
 ├── ontology/
-│   └── factory-core.ttl      # TBox: Classes, properties, constraints (OWL)
+│   └── factory-core.ttl           # TBox: Classes, properties, constraints (OWL)
 ├── data/
 │   └── factory-one-instances.ttl  # ABox: Sample machines, sensors, readings
 ├── shapes/
-│   └── factory-shapes.ttl    # SHACL validation rules
+│   └── factory-shapes.ttl         # SHACL validation rules
 ├── queries/
 │   └── competency-questions.sparql  # 15 analytical queries
 └── README.md
 ```
 
-## 🔧 Key Design Decisions
+## Key Design Decisions
 
-### 1. Built for Streaming Data
-- Every sensor has an `mqttTopic` property for direct MQTT integration
-- `opcuaNodeId` links machines to OPC-UA server namespaces
-- Telemetry readings are first-class citizens with timestamps and values
+### Built for Streaming Data
 
-### 2. State Machine Pattern
-Machine states (Idle, Running, Error, Maintenance, WarmingUp) are modeled as OWL classes with state transitions as events. This enables:
-- Real-time state tracking
-- State transition history
-- OEE calculations via SPARQL
+Every sensor has an `mqttTopic` property for direct MQTT integration. `opcuaNodeId` links machines to OPC-UA server namespaces. Telemetry readings are first-class citizens with timestamps and values.
 
-### 3. SHACL for Messy Data
-Factory data is messy. The SHACL shapes are designed to:
-- Catch bad data before it breaks downstream systems
-- Use severity levels (Violation, Warning, Info) for triage
-- Include domain-specific rules (e.g., temperature sanity checks)
+### State Machine Pattern
 
-### 4. Extensible via SOSA/SSN
+Machine states (Idle, Running, Error, Maintenance, WarmingUp) are modeled as OWL classes with state transitions as events. This enables real-time state tracking, state transition history, and OEE calculations via SPARQL.
+
+### SHACL for Messy Data
+
+Factory data is messy. The SHACL shapes are designed to catch bad data before it breaks downstream systems, using severity levels (Violation, Warning, Info) for triage and domain-specific rules (e.g., temperature sanity checks).
+
+### Extensible via SOSA/SSN
+
 Sensor modeling extends W3C's Sensor, Observation, Sample, Actuator (SOSA) ontology for interoperability with IoT standards.
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Load into GraphDB / Stardog / Jena
 
 ```bash
-# Load ontology
+# Validate ontology
 riot --validate ontology/factory-core.ttl
 
-# Load instance data
+# Validate instance data
 riot --validate data/factory-one-instances.ttl
 
 # Validate with SHACL
@@ -78,7 +74,7 @@ WHERE {
 }
 ```
 
-## 📊 Competency Questions
+## Competency Questions
 
 The ontology answers 15 key questions (see `queries/competency-questions.sparql`):
 
@@ -100,7 +96,7 @@ The ontology answers 15 key questions (see `queries/competency-questions.sparql`
 | 14 | Data volume estimation | Pipeline sizing |
 | 15 | Digital twin CONSTRUCT | API response |
 
-## 🏭 Modeled Equipment
+## Modeled Equipment
 
 Based on SAEKI Factory ONE specifications:
 
@@ -108,7 +104,7 @@ Based on SAEKI Factory ONE specifications:
 - **Industrial Robots** — KUKA KR 60-3 with joint encoders, torque sensing
 - **SLS Printers** — EOS P 396 with chamber temperature, laser power, oxygen level
 
-## 🔄 Integration Points
+## Integration Points
 
 | System | Integration |
 |--------|-------------|
@@ -117,7 +113,7 @@ Based on SAEKI Factory ONE specifications:
 | REST API | SPARQL CONSTRUCT queries return JSON-LD |
 | Time-series DB | Telemetry readings link to InfluxDB/TimescaleDB |
 
-## 📜 Standards Alignment
+## Standards Alignment
 
 - **OWL 2 DL** — Ontology language
 - **SHACL** — Validation shapes
@@ -125,7 +121,7 @@ Based on SAEKI Factory ONE specifications:
 - **QUDT** — Units of measure (referenced)
 - **SKOS** — Severity levels, taxonomies
 
-## 🛠️ Next Steps
+## Next Steps
 
 For production deployment:
 
@@ -135,7 +131,7 @@ For production deployment:
 4. **GraphQL layer** — Schema generation from ontology for API
 5. **Digital twin sync** — Real-time RDF stream processing (RSP-QL)
 
-## 📝 Author
+## Author
 
 Francis Chemorion  
 Senior Knowledge Engineer  
