@@ -1,0 +1,410 @@
+@prefix : <https://saeki.ai/ontology/factory#> .
+@prefix data: <https://saeki.ai/data/factory-one/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# =============================================================================
+# SAEKI Factory ONE - Sample Instance Data
+# =============================================================================
+# Demonstrates real-world machine data, sensor telemetry, and manufacturing jobs.
+# =============================================================================
+
+# =============================================================================
+# WORK CELLS
+# =============================================================================
+
+data:cell-cnc-01 a :WorkCell ;
+    rdfs:label "CNC Cell 01"@en ;
+    rdfs:comment "Primary 5-axis machining cell for aerospace components."@en .
+
+data:cell-additive-01 a :WorkCell ;
+    rdfs:label "Additive Cell 01"@en ;
+    rdfs:comment "Industrial 3D printing cell for rapid prototyping."@en .
+
+data:cell-assembly-01 a :WorkCell ;
+    rdfs:label "Assembly Cell 01"@en ;
+    rdfs:comment "Robotic assembly and pick-place operations."@en .
+
+# =============================================================================
+# MACHINES: 5-Axis CNC
+# =============================================================================
+
+data:cnc-dmg-001 a :FiveAxisCNC ;
+    rdfs:label "DMG MORI DMU 50 #001"@en ;
+    :machineId "CNC-DMG-001" ;
+    :serialNumber "DMU50-2024-78234" ;
+    :manufacturer "DMG MORI" ;
+    :model "DMU 50 3rd Generation" ;
+    :installationDate "2024-06-15"^^xsd:date ;
+    :opcuaNodeId "ns=2;s=Machines.CNC.DMG001" ;
+    :locatedIn data:cell-cnc-01 ;
+    :hasCurrentState :StateRunning ;
+    :spindleSpeed 12000 ;
+    :hasSensor data:sensor-cnc001-spindle-temp ,
+               data:sensor-cnc001-spindle-vib ,
+               data:sensor-cnc001-power ,
+               data:sensor-cnc001-x-axis ,
+               data:sensor-cnc001-y-axis ,
+               data:sensor-cnc001-z-axis .
+
+data:cnc-dmg-002 a :FiveAxisCNC ;
+    rdfs:label "DMG MORI DMU 50 #002"@en ;
+    :machineId "CNC-DMG-002" ;
+    :serialNumber "DMU50-2024-78235" ;
+    :manufacturer "DMG MORI" ;
+    :model "DMU 50 3rd Generation" ;
+    :installationDate "2024-06-15"^^xsd:date ;
+    :opcuaNodeId "ns=2;s=Machines.CNC.DMG002" ;
+    :locatedIn data:cell-cnc-01 ;
+    :hasCurrentState :StateIdle ;
+    :spindleSpeed 0 .
+
+# =============================================================================
+# MACHINES: Industrial Robots
+# =============================================================================
+
+data:robot-kuka-001 a :SixAxisRobot ;
+    rdfs:label "KUKA KR 60-3 #001"@en ;
+    :machineId "ROB-KUKA-001" ;
+    :serialNumber "KR60-2024-44521" ;
+    :manufacturer "KUKA" ;
+    :model "KR 60-3" ;
+    :installationDate "2024-07-20"^^xsd:date ;
+    :opcuaNodeId "ns=2;s=Machines.Robots.KUKA001" ;
+    :locatedIn data:cell-assembly-01 ;
+    :hasCurrentState :StateRunning ;
+    :tcpPosition "[450.2, 120.5, 300.0, 0.0, 90.0, 45.0]" ;
+    :hasSensor data:sensor-kuka001-j1 ,
+               data:sensor-kuka001-j2 ,
+               data:sensor-kuka001-j3 ,
+               data:sensor-kuka001-j4 ,
+               data:sensor-kuka001-j5 ,
+               data:sensor-kuka001-j6 ,
+               data:sensor-kuka001-torque .
+
+# =============================================================================
+# MACHINES: Additive Manufacturing
+# =============================================================================
+
+data:printer-eos-001 a :SLSPrinter ;
+    rdfs:label "EOS P 396 #001"@en ;
+    :machineId "AM-EOS-001" ;
+    :serialNumber "P396-2024-12847" ;
+    :manufacturer "EOS" ;
+    :model "P 396" ;
+    :installationDate "2024-08-10"^^xsd:date ;
+    :opcuaNodeId "ns=2;s=Machines.AM.EOS001" ;
+    :locatedIn data:cell-additive-01 ;
+    :hasCurrentState :StateRunning ;
+    :nozzleTemperature 185.5 ;
+    :bedTemperature 175.0 ;
+    :hasSensor data:sensor-eos001-chamber-temp ,
+               data:sensor-eos001-laser-power ,
+               data:sensor-eos001-oxygen .
+
+# =============================================================================
+# SENSORS: CNC Machine Sensors
+# =============================================================================
+
+data:sensor-cnc001-spindle-temp a :TemperatureSensor ;
+    rdfs:label "CNC-001 Spindle Temperature"@en ;
+    :serialNumber "TEMP-SPD-001" ;
+    :mqttTopic "factory/cnc/dmg001/spindle/temperature" ;
+    :samplingRateHz 10 ;
+    :observes data:cnc-dmg-001 .
+
+data:sensor-cnc001-spindle-vib a :VibrationSensor ;
+    rdfs:label "CNC-001 Spindle Vibration"@en ;
+    :serialNumber "VIB-SPD-001" ;
+    :mqttTopic "factory/cnc/dmg001/spindle/vibration" ;
+    :samplingRateHz 1000 ;
+    :observes data:cnc-dmg-001 .
+
+data:sensor-cnc001-power a :PowerSensor ;
+    rdfs:label "CNC-001 Power Consumption"@en ;
+    :serialNumber "PWR-CNC-001" ;
+    :mqttTopic "factory/cnc/dmg001/power" ;
+    :samplingRateHz 1 ;
+    :observes data:cnc-dmg-001 .
+
+data:sensor-cnc001-x-axis a :PositionEncoder ;
+    rdfs:label "CNC-001 X-Axis Encoder"@en ;
+    :mqttTopic "factory/cnc/dmg001/axis/x" ;
+    :samplingRateHz 100 ;
+    :observes data:cnc-dmg-001 .
+
+data:sensor-cnc001-y-axis a :PositionEncoder ;
+    rdfs:label "CNC-001 Y-Axis Encoder"@en ;
+    :mqttTopic "factory/cnc/dmg001/axis/y" ;
+    :samplingRateHz 100 ;
+    :observes data:cnc-dmg-001 .
+
+data:sensor-cnc001-z-axis a :PositionEncoder ;
+    rdfs:label "CNC-001 Z-Axis Encoder"@en ;
+    :mqttTopic "factory/cnc/dmg001/axis/z" ;
+    :samplingRateHz 100 ;
+    :observes data:cnc-dmg-001 .
+
+# =============================================================================
+# SENSORS: Robot Sensors
+# =============================================================================
+
+data:sensor-kuka001-j1 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 1 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/1" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-j2 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 2 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/2" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-j3 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 3 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/3" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-j4 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 4 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/4" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-j5 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 5 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/5" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-j6 a :PositionEncoder ;
+    rdfs:label "KUKA-001 Joint 6 Encoder"@en ;
+    :mqttTopic "factory/robot/kuka001/joint/6" ;
+    :samplingRateHz 250 ;
+    :observes data:robot-kuka-001 .
+
+data:sensor-kuka001-torque a :Sensor ;
+    rdfs:label "KUKA-001 Torque Sensor"@en ;
+    :mqttTopic "factory/robot/kuka001/torque" ;
+    :samplingRateHz 100 ;
+    :observes data:robot-kuka-001 .
+
+# =============================================================================
+# SENSORS: 3D Printer Sensors
+# =============================================================================
+
+data:sensor-eos001-chamber-temp a :TemperatureSensor ;
+    rdfs:label "EOS-001 Chamber Temperature"@en ;
+    :mqttTopic "factory/am/eos001/chamber/temperature" ;
+    :samplingRateHz 1 ;
+    :observes data:printer-eos-001 .
+
+data:sensor-eos001-laser-power a :PowerSensor ;
+    rdfs:label "EOS-001 Laser Power"@en ;
+    :mqttTopic "factory/am/eos001/laser/power" ;
+    :samplingRateHz 100 ;
+    :observes data:printer-eos-001 .
+
+data:sensor-eos001-oxygen a :Sensor ;
+    rdfs:label "EOS-001 Oxygen Level"@en ;
+    :mqttTopic "factory/am/eos001/chamber/oxygen" ;
+    :samplingRateHz 1 ;
+    :observes data:printer-eos-001 .
+
+# =============================================================================
+# TOOLS
+# =============================================================================
+
+data:tool-endmill-10mm a :EndMill ;
+    rdfs:label "10mm Carbide End Mill"@en ;
+    :serialNumber "EM-10-CARB-0042" ;
+    :manufacturer "Sandvik Coromant" ;
+    :model "CoroMill 390" ;
+    :toolLifeRemaining 72.5 .
+
+data:tool-endmill-6mm a :EndMill ;
+    rdfs:label "6mm Carbide End Mill"@en ;
+    :serialNumber "EM-06-CARB-0156" ;
+    :manufacturer "Sandvik Coromant" ;
+    :model "CoroMill 390" ;
+    :toolLifeRemaining 45.0 .
+
+data:tool-gripper-pneumatic a :Gripper ;
+    rdfs:label "Pneumatic Parallel Gripper"@en ;
+    :serialNumber "GRIP-PNE-0023" ;
+    :manufacturer "Schunk" ;
+    :model "PGN-plus 80-1" .
+
+# =============================================================================
+# MATERIALS & WORKPIECES
+# =============================================================================
+
+data:material-al7075 a :Aluminum ;
+    rdfs:label "Aluminum 7075-T6"@en ;
+    rdfs:comment "High-strength aerospace-grade aluminum alloy."@en .
+
+data:material-ti6al4v a :Titanium ;
+    rdfs:label "Titanium Ti-6Al-4V"@en ;
+    rdfs:comment "Grade 5 titanium, aerospace and medical applications."@en .
+
+data:material-pa12 a :Polymer ;
+    rdfs:label "PA12 Nylon Powder"@en ;
+    rdfs:comment "Polyamide 12 for SLS printing."@en .
+
+data:workpiece-bracket-001 a :Workpiece ;
+    rdfs:label "Aerospace Bracket WP-001"@en ;
+    :madeOf data:material-al7075 .
+
+data:workpiece-housing-002 a :Workpiece ;
+    rdfs:label "Sensor Housing WP-002"@en ;
+    :madeOf data:material-pa12 .
+
+# =============================================================================
+# MANUFACTURING JOBS
+# =============================================================================
+
+data:job-20260408-001 a :ManufacturingJob ;
+    rdfs:label "JOB-20260408-001: Aerospace Bracket Batch"@en ;
+    :timestamp "2026-04-08T08:30:00Z"^^xsd:dateTime ;
+    :hasWorkpiece data:workpiece-bracket-001 .
+
+data:job-20260408-002 a :ManufacturingJob ;
+    rdfs:label "JOB-20260408-002: Sensor Housing Print"@en ;
+    :timestamp "2026-04-08T09:15:00Z"^^xsd:dateTime ;
+    :hasWorkpiece data:workpiece-housing-002 .
+
+# =============================================================================
+# OPERATIONS
+# =============================================================================
+
+data:op-rough-milling-001 a :MillingOperation ;
+    rdfs:label "Rough Milling - Bracket Exterior"@en ;
+    :partOfJob data:job-20260408-001 ;
+    :usesTool data:tool-endmill-10mm ;
+    :processesMaterial data:material-al7075 ;
+    :feedRate 800.0 ;
+    :depthOfCut 3.0 ;
+    :timestamp "2026-04-08T08:35:00Z"^^xsd:dateTime .
+
+data:op-finish-milling-001 a :MillingOperation ;
+    rdfs:label "Finish Milling - Bracket Surfaces"@en ;
+    :partOfJob data:job-20260408-001 ;
+    :usesTool data:tool-endmill-6mm ;
+    :processesMaterial data:material-al7075 ;
+    :feedRate 400.0 ;
+    :depthOfCut 0.5 ;
+    :timestamp "2026-04-08T09:45:00Z"^^xsd:dateTime .
+
+data:op-print-housing-001 a :PrintOperation ;
+    rdfs:label "SLS Print - Sensor Housing"@en ;
+    :partOfJob data:job-20260408-002 ;
+    :processesMaterial data:material-pa12 ;
+    :layerHeight 0.1 ;
+    :currentLayer 847 ;
+    :totalLayers 1250 ;
+    :timestamp "2026-04-08T09:15:00Z"^^xsd:dateTime .
+
+data:op-pick-place-001 a :PickAndPlaceOperation ;
+    rdfs:label "Transfer Bracket to QC Station"@en ;
+    :partOfJob data:job-20260408-001 ;
+    :timestamp "2026-04-08T10:30:00Z"^^xsd:dateTime .
+
+# =============================================================================
+# TELEMETRY READINGS (Sample time series)
+# =============================================================================
+
+data:reading-cnc001-temp-001 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-temp ;
+    :readingValue 42.3 ;
+    :timestamp "2026-04-08T09:00:00Z"^^xsd:dateTime .
+
+data:reading-cnc001-temp-002 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-temp ;
+    :readingValue 43.1 ;
+    :timestamp "2026-04-08T09:00:01Z"^^xsd:dateTime .
+
+data:reading-cnc001-temp-003 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-temp ;
+    :readingValue 44.7 ;
+    :timestamp "2026-04-08T09:00:02Z"^^xsd:dateTime .
+
+data:reading-cnc001-temp-004 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-temp ;
+    :readingValue 48.2 ;
+    :timestamp "2026-04-08T09:00:03Z"^^xsd:dateTime .
+
+data:reading-cnc001-temp-005 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-temp ;
+    :readingValue 52.8 ;
+    :timestamp "2026-04-08T09:00:04Z"^^xsd:dateTime .
+
+data:reading-cnc001-vib-001 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-vib ;
+    :readingValue 0.42 ;
+    :timestamp "2026-04-08T09:00:00Z"^^xsd:dateTime .
+
+data:reading-cnc001-vib-002 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-vib ;
+    :readingValue 0.85 ;
+    :timestamp "2026-04-08T09:00:01Z"^^xsd:dateTime .
+
+data:reading-cnc001-vib-003 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-spindle-vib ;
+    :readingValue 1.23 ;
+    :timestamp "2026-04-08T09:00:02Z"^^xsd:dateTime .
+
+data:reading-cnc001-power-001 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-power ;
+    :readingValue 4.2 ;
+    :timestamp "2026-04-08T09:00:00Z"^^xsd:dateTime .
+
+data:reading-cnc001-power-002 a :TelemetryReading ;
+    :generatedReading data:sensor-cnc001-power ;
+    :readingValue 7.8 ;
+    :timestamp "2026-04-08T09:00:01Z"^^xsd:dateTime .
+
+# =============================================================================
+# ANOMALIES & ALERTS (Demonstrating fault detection)
+# =============================================================================
+
+data:anomaly-thermal-001 a :ThermalAnomaly ;
+    rdfs:label "Spindle Temperature Spike"@en ;
+    rdfs:comment "Rapid temperature increase detected on CNC-DMG-001 spindle."@en ;
+    :detectedOn data:cnc-dmg-001 ;
+    :timestamp "2026-04-08T09:00:04Z"^^xsd:dateTime .
+
+data:alert-001 a :Alert ;
+    rdfs:label "ALERT: Spindle Overheating Risk"@en ;
+    :triggeredBy data:anomaly-thermal-001 ;
+    :hasSeverity :SeverityWarning ;
+    :timestamp "2026-04-08T09:00:05Z"^^xsd:dateTime .
+
+data:anomaly-toolwear-001 a :ToolWearAnomaly ;
+    rdfs:label "End Mill Wear Warning"@en ;
+    rdfs:comment "Tool life below 50% threshold."@en ;
+    :timestamp "2026-04-08T08:00:00Z"^^xsd:dateTime .
+
+data:alert-002 a :Alert ;
+    rdfs:label "ALERT: Schedule Tool Replacement"@en ;
+    :triggeredBy data:anomaly-toolwear-001 ;
+    :hasSeverity :SeverityInfo ;
+    :timestamp "2026-04-08T08:00:01Z"^^xsd:dateTime .
+
+# =============================================================================
+# STATE TRANSITIONS (Event log)
+# =============================================================================
+
+data:transition-001 a :StateTransition ;
+    rdfs:label "CNC-001: Idle → Running"@en ;
+    :fromState :StateIdle ;
+    :toState :StateRunning ;
+    :timestamp "2026-04-08T08:30:00Z"^^xsd:dateTime .
+
+data:transition-002 a :StateTransition ;
+    rdfs:label "EOS-001: Warming Up → Running"@en ;
+    :fromState :StateWarmingUp ;
+    :toState :StateRunning ;
+    :timestamp "2026-04-08T09:00:00Z"^^xsd:dateTime .

@@ -1,0 +1,303 @@
+# =============================================================================
+# SAEKI Factory ONE - SPARQL Competency Questions
+# =============================================================================
+# These queries demonstrate the analytical capabilities enabled by the ontology.
+# Each query answers a real question that factory operators or AI agents need.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# CQ01: What is the current state of all machines?
+# Use: Real-time factory floor dashboard
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+
+SELECT ?machine ?machineId ?state ?workCell
+WHERE {
+    ?machine a :Machine ;
+             :machineId ?machineId ;
+             :hasCurrentState ?stateInstance .
+    ?stateInstance rdfs:label ?state .
+    OPTIONAL { 
+        ?machine :locatedIn ?cell .
+        ?cell rdfs:label ?workCell .
+    }
+}
+ORDER BY ?workCell ?machineId
+
+# -----------------------------------------------------------------------------
+# CQ02: Which machines are currently in error state?
+# Use: Alert dashboard, maintenance dispatch
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?machine ?machineId ?errorCode
+WHERE {
+    ?machine a :Machine ;
+             :machineId ?machineId ;
+             :hasCurrentState ?state .
+    ?state a :ErrorState .
+    OPTIONAL { ?state :errorCode ?errorCode }
+}
+
+# -----------------------------------------------------------------------------
+# CQ03: Get all sensors for a specific machine with their MQTT topics
+# Use: Telemetry integration, debugging data pipelines
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+
+SELECT ?sensor ?sensorType ?mqttTopic ?samplingRate
+WHERE {
+    data:cnc-dmg-001 :hasSensor ?sensor .
+    ?sensor a ?sensorType ;
+            :mqttTopic ?mqttTopic ;
+            :samplingRateHz ?samplingRate .
+    FILTER (?sensorType != <http://www.w3.org/ns/sosa/Sensor>)
+}
+ORDER BY ?sensorType
+
+# -----------------------------------------------------------------------------
+# CQ04: Time series - Get temperature readings in time window
+# Use: Trend analysis, anomaly detection input
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?timestamp ?temperature
+WHERE {
+    data:sensor-cnc001-spindle-temp :generatedReading ?reading .
+    ?reading :readingValue ?temperature ;
+             :timestamp ?timestamp .
+    FILTER (?timestamp >= "2026-04-08T09:00:00Z"^^xsd:dateTime &&
+            ?timestamp <= "2026-04-08T09:01:00Z"^^xsd:dateTime)
+}
+ORDER BY ?timestamp
+
+# -----------------------------------------------------------------------------
+# CQ05: Detect temperature anomalies (readings above threshold)
+# Use: Predictive maintenance, early warning system
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?machine ?sensor ?reading ?temperature ?timestamp
+WHERE {
+    ?machine :hasSensor ?sensor .
+    ?sensor a :TemperatureSensor ;
+            :generatedReading ?reading .
+    ?reading :readingValue ?temperature ;
+             :timestamp ?timestamp .
+    FILTER (?temperature > 50.0)
+}
+ORDER BY DESC(?temperature)
+
+# -----------------------------------------------------------------------------
+# CQ06: Which operations are part of a specific job?
+# Use: Job tracking, production planning
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+
+SELECT ?operation ?opType ?tool ?material ?timestamp
+WHERE {
+    ?operation :partOfJob data:job-20260408-001 ;
+               a ?opType ;
+               :timestamp ?timestamp .
+    OPTIONAL { 
+        ?operation :usesTool ?toolInstance .
+        ?toolInstance rdfs:label ?tool .
+    }
+    OPTIONAL {
+        ?operation :processesMaterial ?matInstance .
+        ?matInstance rdfs:label ?material .
+    }
+    FILTER (?opType != :Operation)
+}
+ORDER BY ?timestamp
+
+# -----------------------------------------------------------------------------
+# CQ07: What tools are below 50% life remaining?
+# Use: Tool inventory management, preventive maintenance
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?tool ?toolLife ?manufacturer ?model
+WHERE {
+    ?tool a :Tool ;
+          :toolLifeRemaining ?toolLife .
+    OPTIONAL { ?tool :manufacturer ?manufacturer }
+    OPTIONAL { ?tool :model ?model }
+    FILTER (?toolLife < 50.0)
+}
+ORDER BY ?toolLife
+
+# -----------------------------------------------------------------------------
+# CQ08: Get all active alerts with their severity and source
+# Use: Operations dashboard, incident response
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?alert ?severity ?anomalyType ?machine ?timestamp
+WHERE {
+    ?alert a :Alert ;
+           :hasSeverity ?sevInstance ;
+           :triggeredBy ?anomaly ;
+           :timestamp ?timestamp .
+    ?sevInstance rdfs:label ?severity .
+    ?anomaly a ?anomalyType .
+    OPTIONAL { ?anomaly :detectedOn ?machine }
+    FILTER (?anomalyType != :Anomaly)
+}
+ORDER BY DESC(?timestamp)
+
+# -----------------------------------------------------------------------------
+# CQ09: Machine utilization - State transitions over time
+# Use: OEE calculation, shift reports
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?transition ?fromState ?toState ?timestamp
+WHERE {
+    ?transition a :StateTransition ;
+                :fromState ?fromStateInstance ;
+                :toState ?toStateInstance ;
+                :timestamp ?timestamp .
+    ?fromStateInstance rdfs:label ?fromState .
+    ?toStateInstance rdfs:label ?toState .
+    FILTER (?timestamp >= "2026-04-08T00:00:00Z"^^xsd:dateTime)
+}
+ORDER BY ?timestamp
+
+# -----------------------------------------------------------------------------
+# CQ10: Which machines can process a specific material?
+# Use: Job routing, capacity planning
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+
+SELECT DISTINCT ?machine ?machineId ?machineType
+WHERE {
+    ?operation :processesMaterial data:material-al7075 .
+    ?machine :executesOperation ?operation ;
+             :machineId ?machineId ;
+             a ?machineType .
+    FILTER (?machineType != :Machine && ?machineType != :PhysicalAsset)
+}
+
+# -----------------------------------------------------------------------------
+# CQ11: Current print job progress
+# Use: Real-time monitoring, ETA calculation
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?operation ?currentLayer ?totalLayers 
+       ((?currentLayer / ?totalLayers * 100) AS ?percentComplete)
+WHERE {
+    ?operation a :PrintOperation ;
+               :currentLayer ?currentLayer ;
+               :totalLayers ?totalLayers .
+}
+
+# -----------------------------------------------------------------------------
+# CQ12: Correlate vibration and temperature during operation
+# Use: Multi-sensor fusion, root cause analysis
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+
+SELECT ?timestamp ?temperature ?vibration
+WHERE {
+    {
+        SELECT ?timestamp ?temperature
+        WHERE {
+            data:sensor-cnc001-spindle-temp :generatedReading ?tempReading .
+            ?tempReading :readingValue ?temperature ;
+                         :timestamp ?timestamp .
+        }
+    }
+    OPTIONAL {
+        data:sensor-cnc001-spindle-vib :generatedReading ?vibReading .
+        ?vibReading :readingValue ?vibration ;
+                    :timestamp ?timestamp .
+    }
+}
+ORDER BY ?timestamp
+
+# -----------------------------------------------------------------------------
+# CQ13: Factory topology - Machines per work cell
+# Use: Layout visualization, load balancing
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?workCell (COUNT(?machine) AS ?machineCount) 
+       (GROUP_CONCAT(?machineId; separator=", ") AS ?machines)
+WHERE {
+    ?machine a :Machine ;
+             :machineId ?machineId ;
+             :locatedIn ?workCell .
+}
+GROUP BY ?workCell
+
+# -----------------------------------------------------------------------------
+# CQ14: High-frequency sensor data volume estimation
+# Use: Storage planning, data pipeline sizing
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+
+SELECT ?machine ?machineId 
+       (SUM(?samplingRate) AS ?totalSamplesPerSecond)
+       (SUM(?samplingRate) * 86400 AS ?samplesPerDay)
+WHERE {
+    ?machine a :Machine ;
+             :machineId ?machineId ;
+             :hasSensor ?sensor .
+    ?sensor :samplingRateHz ?samplingRate .
+}
+GROUP BY ?machine ?machineId
+ORDER BY DESC(?totalSamplesPerSecond)
+
+# -----------------------------------------------------------------------------
+# CQ15: Construct a machine digital twin summary
+# Use: API response, UI component data
+# -----------------------------------------------------------------------------
+
+PREFIX : <https://saeki.ai/ontology/factory#>
+PREFIX data: <https://saeki.ai/data/factory-one/>
+
+CONSTRUCT {
+    data:cnc-dmg-001 :machineId ?machineId ;
+                     :manufacturer ?manufacturer ;
+                     :model ?model ;
+                     :hasCurrentState ?state ;
+                     :locatedIn ?workCell ;
+                     :hasSensor ?sensor .
+    ?sensor a ?sensorType ;
+            :mqttTopic ?topic .
+}
+WHERE {
+    data:cnc-dmg-001 :machineId ?machineId ;
+                     :manufacturer ?manufacturer ;
+                     :model ?model ;
+                     :hasCurrentState ?state ;
+                     :locatedIn ?workCell ;
+                     :hasSensor ?sensor .
+    ?sensor a ?sensorType ;
+            :mqttTopic ?topic .
+}

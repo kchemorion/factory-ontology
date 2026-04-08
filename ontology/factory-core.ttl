@@ -1,0 +1,532 @@
+@prefix : <https://saeki.ai/ontology/factory#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix sosa: <http://www.w3.org/ns/sosa/> .
+@prefix ssn: <http://www.w3.org/ns/ssn/> .
+
+# =============================================================================
+# SAEKI Factory ONE Ontology - Core Schema
+# =============================================================================
+# A semantic framework for manufacturing digital twins.
+# Bridges low-level machine telemetry to high-level manufacturing logic.
+# =============================================================================
+
+<https://saeki.ai/ontology/factory> a owl:Ontology ;
+    dcterms:title "SAEKI Factory ONE Ontology"@en ;
+    dcterms:description """Semantic framework for autonomous factory digital twins. 
+    Models machines, sensors, telemetry streams, manufacturing operations, 
+    and material flow to enable AI-driven manufacturing intelligence."""@en ;
+    dcterms:creator "Francis Chemorion" ;
+    dcterms:created "2026-04-08"^^xsd:date ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:seeAlso <https://www.w3.org/ns/sosa/> .
+
+# =============================================================================
+# CORE CLASSES: Physical Assets
+# =============================================================================
+
+:PhysicalAsset a owl:Class ;
+    rdfs:label "Physical Asset"@en ;
+    rdfs:comment "Any tangible entity on the factory floor that can be monitored or controlled."@en .
+
+:Machine a owl:Class ;
+    rdfs:subClassOf :PhysicalAsset ;
+    rdfs:label "Machine"@en ;
+    rdfs:comment "A manufacturing machine capable of executing operations."@en .
+
+:CNCMachine a owl:Class ;
+    rdfs:subClassOf :Machine ;
+    rdfs:label "CNC Machine"@en ;
+    rdfs:comment "Computer Numerical Control machine for subtractive manufacturing."@en .
+
+:FiveAxisCNC a owl:Class ;
+    rdfs:subClassOf :CNCMachine ;
+    rdfs:label "5-Axis CNC Machine"@en ;
+    rdfs:comment "CNC with simultaneous 5-axis movement capability."@en .
+
+:IndustrialRobot a owl:Class ;
+    rdfs:subClassOf :Machine ;
+    rdfs:label "Industrial Robot"@en ;
+    rdfs:comment "Programmable manipulator for material handling, welding, assembly."@en .
+
+:SixAxisRobot a owl:Class ;
+    rdfs:subClassOf :IndustrialRobot ;
+    rdfs:label "6-Axis Robot"@en ;
+    rdfs:comment "Articulated robot with 6 degrees of freedom."@en .
+
+:AdditiveManufacturer a owl:Class ;
+    rdfs:subClassOf :Machine ;
+    rdfs:label "Additive Manufacturing System"@en ;
+    rdfs:comment "3D printing / additive manufacturing equipment."@en .
+
+:FDMPrinter a owl:Class ;
+    rdfs:subClassOf :AdditiveManufacturer ;
+    rdfs:label "FDM Printer"@en ;
+    rdfs:comment "Fused Deposition Modeling printer."@en .
+
+:SLSPrinter a owl:Class ;
+    rdfs:subClassOf :AdditiveManufacturer ;
+    rdfs:label "SLS Printer"@en ;
+    rdfs:comment "Selective Laser Sintering printer for industrial parts."@en .
+
+:WorkCell a owl:Class ;
+    rdfs:subClassOf :PhysicalAsset ;
+    rdfs:label "Work Cell"@en ;
+    rdfs:comment "A logical grouping of machines and equipment for a production stage."@en .
+
+:Tool a owl:Class ;
+    rdfs:subClassOf :PhysicalAsset ;
+    rdfs:label "Tool"@en ;
+    rdfs:comment "Cutting tool, end effector, or other consumable tooling."@en .
+
+:EndMill a owl:Class ;
+    rdfs:subClassOf :Tool ;
+    rdfs:label "End Mill"@en .
+
+:Gripper a owl:Class ;
+    rdfs:subClassOf :Tool ;
+    rdfs:label "Gripper"@en ;
+    rdfs:comment "Robot end effector for grasping."@en .
+
+# =============================================================================
+# CORE CLASSES: Sensors & Telemetry
+# =============================================================================
+
+:Sensor a owl:Class ;
+    rdfs:subClassOf sosa:Sensor ;
+    rdfs:label "Sensor"@en ;
+    rdfs:comment "A device that observes a property of a physical asset."@en .
+
+:TemperatureSensor a owl:Class ;
+    rdfs:subClassOf :Sensor ;
+    rdfs:label "Temperature Sensor"@en .
+
+:VibrationSensor a owl:Class ;
+    rdfs:subClassOf :Sensor ;
+    rdfs:label "Vibration Sensor"@en .
+
+:PowerSensor a owl:Class ;
+    rdfs:subClassOf :Sensor ;
+    rdfs:label "Power Sensor"@en ;
+    rdfs:comment "Monitors electrical power consumption."@en .
+
+:PositionEncoder a owl:Class ;
+    rdfs:subClassOf :Sensor ;
+    rdfs:label "Position Encoder"@en ;
+    rdfs:comment "Tracks axis or joint position."@en .
+
+:TelemetryReading a owl:Class ;
+    rdfs:subClassOf sosa:Observation ;
+    rdfs:label "Telemetry Reading"@en ;
+    rdfs:comment "A single observation from a sensor at a point in time."@en .
+
+:TelemetryStream a owl:Class ;
+    rdfs:label "Telemetry Stream"@en ;
+    rdfs:comment "A continuous stream of readings from a sensor or machine."@en .
+
+# =============================================================================
+# CORE CLASSES: Machine States
+# =============================================================================
+
+:MachineState a owl:Class ;
+    rdfs:label "Machine State"@en ;
+    rdfs:comment "Operational state of a machine at a given time."@en .
+
+:IdleState a owl:Class ;
+    rdfs:subClassOf :MachineState ;
+    rdfs:label "Idle"@en ;
+    rdfs:comment "Machine powered on but not executing operations."@en .
+
+:RunningState a owl:Class ;
+    rdfs:subClassOf :MachineState ;
+    rdfs:label "Running"@en ;
+    rdfs:comment "Machine actively executing an operation."@en .
+
+:ErrorState a owl:Class ;
+    rdfs:subClassOf :MachineState ;
+    rdfs:label "Error"@en ;
+    rdfs:comment "Machine halted due to fault condition."@en .
+
+:MaintenanceState a owl:Class ;
+    rdfs:subClassOf :MachineState ;
+    rdfs:label "Maintenance"@en ;
+    rdfs:comment "Machine offline for scheduled or unscheduled maintenance."@en .
+
+:WarmingUpState a owl:Class ;
+    rdfs:subClassOf :MachineState ;
+    rdfs:label "Warming Up"@en ;
+    rdfs:comment "Machine in thermal stabilization phase."@en .
+
+:StateTransition a owl:Class ;
+    rdfs:label "State Transition"@en ;
+    rdfs:comment "A change from one machine state to another."@en .
+
+# =============================================================================
+# CORE CLASSES: Manufacturing Operations
+# =============================================================================
+
+:Operation a owl:Class ;
+    rdfs:label "Operation"@en ;
+    rdfs:comment "A discrete manufacturing action performed by a machine."@en .
+
+:MillingOperation a owl:Class ;
+    rdfs:subClassOf :Operation ;
+    rdfs:label "Milling Operation"@en .
+
+:DrillingOperation a owl:Class ;
+    rdfs:subClassOf :Operation ;
+    rdfs:label "Drilling Operation"@en .
+
+:TurningOperation a owl:Class ;
+    rdfs:subClassOf :Operation ;
+    rdfs:label "Turning Operation"@en .
+
+:PrintOperation a owl:Class ;
+    rdfs:subClassOf :Operation ;
+    rdfs:label "Print Operation"@en ;
+    rdfs:comment "Additive manufacturing layer deposition."@en .
+
+:PickAndPlaceOperation a owl:Class ;
+    rdfs:subClassOf :Operation ;
+    rdfs:label "Pick and Place"@en .
+
+:ManufacturingJob a owl:Class ;
+    rdfs:label "Manufacturing Job"@en ;
+    rdfs:comment "A complete production task comprising one or more operations."@en .
+
+:JobStatus a owl:Class ;
+    rdfs:label "Job Status"@en .
+
+# =============================================================================
+# CORE CLASSES: Materials
+# =============================================================================
+
+:Material a owl:Class ;
+    rdfs:label "Material"@en ;
+    rdfs:comment "Raw material or workpiece being processed."@en .
+
+:Metal a owl:Class ;
+    rdfs:subClassOf :Material ;
+    rdfs:label "Metal"@en .
+
+:Aluminum a owl:Class ;
+    rdfs:subClassOf :Metal ;
+    rdfs:label "Aluminum"@en .
+
+:Steel a owl:Class ;
+    rdfs:subClassOf :Metal ;
+    rdfs:label "Steel"@en .
+
+:Titanium a owl:Class ;
+    rdfs:subClassOf :Metal ;
+    rdfs:label "Titanium"@en .
+
+:Polymer a owl:Class ;
+    rdfs:subClassOf :Material ;
+    rdfs:label "Polymer"@en .
+
+:Composite a owl:Class ;
+    rdfs:subClassOf :Material ;
+    rdfs:label "Composite"@en .
+
+:CarbonFiber a owl:Class ;
+    rdfs:subClassOf :Composite ;
+    rdfs:label "Carbon Fiber Composite"@en .
+
+:Workpiece a owl:Class ;
+    rdfs:label "Workpiece"@en ;
+    rdfs:comment "A specific instance of material being manufactured."@en .
+
+# =============================================================================
+# CORE CLASSES: Alerts & Anomalies
+# =============================================================================
+
+:Alert a owl:Class ;
+    rdfs:label "Alert"@en ;
+    rdfs:comment "A notification triggered by abnormal conditions."@en .
+
+:Anomaly a owl:Class ;
+    rdfs:label "Anomaly"@en ;
+    rdfs:comment "A detected deviation from expected behavior."@en .
+
+:ThermalAnomaly a owl:Class ;
+    rdfs:subClassOf :Anomaly ;
+    rdfs:label "Thermal Anomaly"@en .
+
+:VibrationAnomaly a owl:Class ;
+    rdfs:subClassOf :Anomaly ;
+    rdfs:label "Vibration Anomaly"@en .
+
+:ToolWearAnomaly a owl:Class ;
+    rdfs:subClassOf :Anomaly ;
+    rdfs:label "Tool Wear Anomaly"@en .
+
+:AlertSeverity a owl:Class ;
+    rdfs:label "Alert Severity"@en .
+
+# =============================================================================
+# OBJECT PROPERTIES
+# =============================================================================
+
+:hasSensor a owl:ObjectProperty ;
+    rdfs:label "has sensor"@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range :Sensor .
+
+:observes a owl:ObjectProperty ;
+    rdfs:subPropertyOf sosa:observes ;
+    rdfs:label "observes"@en ;
+    rdfs:domain :Sensor ;
+    rdfs:range :PhysicalAsset .
+
+:hasCurrentState a owl:ObjectProperty, owl:FunctionalProperty ;
+    rdfs:label "has current state"@en ;
+    rdfs:domain :Machine ;
+    rdfs:range :MachineState ;
+    rdfs:comment "The current operational state of a machine."@en .
+
+:fromState a owl:ObjectProperty ;
+    rdfs:label "from state"@en ;
+    rdfs:domain :StateTransition ;
+    rdfs:range :MachineState .
+
+:toState a owl:ObjectProperty ;
+    rdfs:label "to state"@en ;
+    rdfs:domain :StateTransition ;
+    rdfs:range :MachineState .
+
+:executesOperation a owl:ObjectProperty ;
+    rdfs:label "executes operation"@en ;
+    rdfs:domain :Machine ;
+    rdfs:range :Operation .
+
+:partOfJob a owl:ObjectProperty ;
+    rdfs:label "part of job"@en ;
+    rdfs:domain :Operation ;
+    rdfs:range :ManufacturingJob .
+
+:usesTool a owl:ObjectProperty ;
+    rdfs:label "uses tool"@en ;
+    rdfs:domain :Operation ;
+    rdfs:range :Tool .
+
+:processesMaterial a owl:ObjectProperty ;
+    rdfs:label "processes material"@en ;
+    rdfs:domain :Operation ;
+    rdfs:range :Material .
+
+:locatedIn a owl:ObjectProperty ;
+    rdfs:label "located in"@en ;
+    rdfs:domain :Machine ;
+    rdfs:range :WorkCell .
+
+:hasWorkpiece a owl:ObjectProperty ;
+    rdfs:label "has workpiece"@en ;
+    rdfs:domain :ManufacturingJob ;
+    rdfs:range :Workpiece .
+
+:madeOf a owl:ObjectProperty ;
+    rdfs:label "made of"@en ;
+    rdfs:domain :Workpiece ;
+    rdfs:range :Material .
+
+:triggeredBy a owl:ObjectProperty ;
+    rdfs:label "triggered by"@en ;
+    rdfs:domain :Alert ;
+    rdfs:range :Anomaly .
+
+:detectedOn a owl:ObjectProperty ;
+    rdfs:label "detected on"@en ;
+    rdfs:domain :Anomaly ;
+    rdfs:range :Machine .
+
+:hasSeverity a owl:ObjectProperty ;
+    rdfs:label "has severity"@en ;
+    rdfs:domain :Alert ;
+    rdfs:range :AlertSeverity .
+
+:generatedReading a owl:ObjectProperty ;
+    rdfs:label "generated reading"@en ;
+    rdfs:domain :Sensor ;
+    rdfs:range :TelemetryReading .
+
+:hasStream a owl:ObjectProperty ;
+    rdfs:label "has stream"@en ;
+    rdfs:domain :Sensor ;
+    rdfs:range :TelemetryStream .
+
+# =============================================================================
+# DATATYPE PROPERTIES
+# =============================================================================
+
+:machineId a owl:DatatypeProperty, owl:FunctionalProperty ;
+    rdfs:label "machine ID"@en ;
+    rdfs:domain :Machine ;
+    rdfs:range xsd:string .
+
+:serialNumber a owl:DatatypeProperty ;
+    rdfs:label "serial number"@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range xsd:string .
+
+:manufacturer a owl:DatatypeProperty ;
+    rdfs:label "manufacturer"@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range xsd:string .
+
+:model a owl:DatatypeProperty ;
+    rdfs:label "model"@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range xsd:string .
+
+:installationDate a owl:DatatypeProperty ;
+    rdfs:label "installation date"@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range xsd:date .
+
+:readingValue a owl:DatatypeProperty ;
+    rdfs:label "reading value"@en ;
+    rdfs:domain :TelemetryReading ;
+    rdfs:range xsd:double .
+
+:timestamp a owl:DatatypeProperty ;
+    rdfs:label "timestamp"@en ;
+    rdfs:range xsd:dateTime .
+
+:samplingRateHz a owl:DatatypeProperty ;
+    rdfs:label "sampling rate (Hz)"@en ;
+    rdfs:domain :Sensor ;
+    rdfs:range xsd:integer .
+
+:spindleSpeed a owl:DatatypeProperty ;
+    rdfs:label "spindle speed (RPM)"@en ;
+    rdfs:domain :CNCMachine ;
+    rdfs:range xsd:integer .
+
+:feedRate a owl:DatatypeProperty ;
+    rdfs:label "feed rate (mm/min)"@en ;
+    rdfs:domain :MillingOperation ;
+    rdfs:range xsd:double .
+
+:depthOfCut a owl:DatatypeProperty ;
+    rdfs:label "depth of cut (mm)"@en ;
+    rdfs:domain :MillingOperation ;
+    rdfs:range xsd:double .
+
+:layerHeight a owl:DatatypeProperty ;
+    rdfs:label "layer height (mm)"@en ;
+    rdfs:domain :PrintOperation ;
+    rdfs:range xsd:double .
+
+:nozzleTemperature a owl:DatatypeProperty ;
+    rdfs:label "nozzle temperature (°C)"@en ;
+    rdfs:domain :AdditiveManufacturer ;
+    rdfs:range xsd:double .
+
+:bedTemperature a owl:DatatypeProperty ;
+    rdfs:label "bed temperature (°C)"@en ;
+    rdfs:domain :AdditiveManufacturer ;
+    rdfs:range xsd:double .
+
+:currentLayer a owl:DatatypeProperty ;
+    rdfs:label "current layer"@en ;
+    rdfs:domain :PrintOperation ;
+    rdfs:range xsd:integer .
+
+:totalLayers a owl:DatatypeProperty ;
+    rdfs:label "total layers"@en ;
+    rdfs:domain :PrintOperation ;
+    rdfs:range xsd:integer .
+
+:jointPosition a owl:DatatypeProperty ;
+    rdfs:label "joint position (degrees)"@en ;
+    rdfs:domain :IndustrialRobot ;
+    rdfs:range xsd:double .
+
+:tcpPosition a owl:DatatypeProperty ;
+    rdfs:label "TCP position (mm)"@en ;
+    rdfs:comment "Tool Center Point position in Cartesian coordinates."@en ;
+    rdfs:domain :IndustrialRobot ;
+    rdfs:range xsd:string .  # JSON array [x, y, z, rx, ry, rz]
+
+:toolLifeRemaining a owl:DatatypeProperty ;
+    rdfs:label "tool life remaining (%)"@en ;
+    rdfs:domain :Tool ;
+    rdfs:range xsd:double .
+
+:errorCode a owl:DatatypeProperty ;
+    rdfs:label "error code"@en ;
+    rdfs:domain :ErrorState ;
+    rdfs:range xsd:string .
+
+:opcuaNodeId a owl:DatatypeProperty ;
+    rdfs:label "OPC-UA Node ID"@en ;
+    rdfs:comment "Identifier for the corresponding OPC-UA node."@en ;
+    rdfs:domain :PhysicalAsset ;
+    rdfs:range xsd:string .
+
+:mqttTopic a owl:DatatypeProperty ;
+    rdfs:label "MQTT Topic"@en ;
+    rdfs:comment "MQTT topic for telemetry subscription."@en ;
+    rdfs:domain :Sensor ;
+    rdfs:range xsd:string .
+
+# =============================================================================
+# INDIVIDUALS: Machine States (singleton instances)
+# =============================================================================
+
+:StateIdle a :IdleState ;
+    rdfs:label "Idle"@en .
+
+:StateRunning a :RunningState ;
+    rdfs:label "Running"@en .
+
+:StateError a :ErrorState ;
+    rdfs:label "Error"@en .
+
+:StateMaintenance a :MaintenanceState ;
+    rdfs:label "Maintenance"@en .
+
+:StateWarmingUp a :WarmingUpState ;
+    rdfs:label "Warming Up"@en .
+
+# =============================================================================
+# INDIVIDUALS: Alert Severities
+# =============================================================================
+
+:SeverityInfo a :AlertSeverity ;
+    rdfs:label "Info"@en ;
+    skos:definition "Informational, no action required."@en .
+
+:SeverityWarning a :AlertSeverity ;
+    rdfs:label "Warning"@en ;
+    skos:definition "Attention needed, operation continues."@en .
+
+:SeverityCritical a :AlertSeverity ;
+    rdfs:label "Critical"@en ;
+    skos:definition "Immediate action required, operation halted."@en .
+
+# =============================================================================
+# INDIVIDUALS: Job Statuses
+# =============================================================================
+
+:StatusQueued a :JobStatus ;
+    rdfs:label "Queued"@en .
+
+:StatusInProgress a :JobStatus ;
+    rdfs:label "In Progress"@en .
+
+:StatusCompleted a :JobStatus ;
+    rdfs:label "Completed"@en .
+
+:StatusFailed a :JobStatus ;
+    rdfs:label "Failed"@en .
+
+:StatusPaused a :JobStatus ;
+    rdfs:label "Paused"@en .

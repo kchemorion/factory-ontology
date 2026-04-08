@@ -1,0 +1,425 @@
+@prefix : <https://saeki.ai/ontology/factory#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix shapes: <https://saeki.ai/shapes/factory#> .
+
+# =============================================================================
+# SAEKI Factory ONE - SHACL Validation Shapes
+# =============================================================================
+# Production-grade validation rules for factory data quality.
+# Designed to catch bad data before it breaks downstream systems.
+# =============================================================================
+
+# =============================================================================
+# MACHINE VALIDATION
+# =============================================================================
+
+shapes:MachineShape a sh:NodeShape ;
+    sh:targetClass :Machine ;
+    sh:name "Machine Validation" ;
+    sh:description "Ensures all machines have required identifiers and valid states." ;
+    
+    # Every machine MUST have an ID
+    sh:property [
+        sh:path :machineId ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:minLength 1 ;
+        sh:pattern "^[A-Z]{2,4}-[A-Z]+-[0-9]{3}$" ;
+        sh:message "Machine ID required, format: XXX-NAME-000 (e.g., CNC-DMG-001)" ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Serial number required
+    sh:property [
+        sh:path :serialNumber ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:message "Serial number is required for asset tracking." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Must have a current state
+    sh:property [
+        sh:path :hasCurrentState ;
+        sh:class :MachineState ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Machine must have exactly one current state." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Should have at least one sensor
+    sh:property [
+        sh:path :hasSensor ;
+        sh:minCount 1 ;
+        sh:message "Machine should have at least one sensor attached." ;
+        sh:severity sh:Warning ;
+    ] ;
+    
+    # Should be located in a work cell
+    sh:property [
+        sh:path :locatedIn ;
+        sh:class :WorkCell ;
+        sh:maxCount 1 ;
+        sh:message "Machine should be assigned to a work cell." ;
+        sh:severity sh:Warning ;
+    ] ;
+    
+    # OPC-UA node ID recommended for integration
+    sh:property [
+        sh:path :opcuaNodeId ;
+        sh:datatype xsd:string ;
+        sh:message "OPC-UA Node ID recommended for machine integration." ;
+        sh:severity sh:Info ;
+    ] .
+
+# =============================================================================
+# CNC-SPECIFIC VALIDATION
+# =============================================================================
+
+shapes:CNCMachineShape a sh:NodeShape ;
+    sh:targetClass :CNCMachine ;
+    sh:name "CNC Machine Validation" ;
+    
+    # Spindle speed must be non-negative
+    sh:property [
+        sh:path :spindleSpeed ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 30000 ;
+        sh:message "Spindle speed must be 0-30000 RPM." ;
+        sh:severity sh:Violation ;
+    ] .
+
+shapes:FiveAxisCNCShape a sh:NodeShape ;
+    sh:targetClass :FiveAxisCNC ;
+    sh:name "5-Axis CNC Validation" ;
+    
+    # 5-axis machines should have position encoders for all axes
+    sh:sparql [
+        sh:message "5-axis CNC should have position encoders for X, Y, Z axes minimum." ;
+        sh:severity sh:Warning ;
+        sh:select """
+            PREFIX : <https://saeki.ai/ontology/factory#>
+            SELECT $this
+            WHERE {
+                $this a :FiveAxisCNC .
+                FILTER NOT EXISTS {
+                    $this :hasSensor ?sensor .
+                    ?sensor a :PositionEncoder .
+                }
+            }
+        """ ;
+    ] .
+
+# =============================================================================
+# SENSOR VALIDATION
+# =============================================================================
+
+shapes:SensorShape a sh:NodeShape ;
+    sh:targetClass :Sensor ;
+    sh:name "Sensor Validation" ;
+    
+    # MQTT topic required for telemetry
+    sh:property [
+        sh:path :mqttTopic ;
+        sh:datatype xsd:string ;
+        sh:minCount 1 ;
+        sh:pattern "^factory/[a-z]+/[a-z0-9]+/.+" ;
+        sh:message "MQTT topic required, format: factory/{type}/{id}/{measurement}" ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Sampling rate must be positive
+    sh:property [
+        sh:path :samplingRateHz ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 10000 ;
+        sh:message "Sampling rate must be 1-10000 Hz." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Sensor must observe something
+    sh:property [
+        sh:path :observes ;
+        sh:class :PhysicalAsset ;
+        sh:minCount 1 ;
+        sh:message "Sensor must observe at least one physical asset." ;
+        sh:severity sh:Violation ;
+    ] .
+
+# =============================================================================
+# TELEMETRY READING VALIDATION
+# =============================================================================
+
+shapes:TelemetryReadingShape a sh:NodeShape ;
+    sh:targetClass :TelemetryReading ;
+    sh:name "Telemetry Reading Validation" ;
+    
+    # Must have a value
+    sh:property [
+        sh:path :readingValue ;
+        sh:datatype xsd:double ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Reading must have exactly one numeric value." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Must have a timestamp
+    sh:property [
+        sh:path :timestamp ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Reading must have exactly one timestamp." ;
+        sh:severity sh:Violation ;
+    ] .
+
+# =============================================================================
+# TEMPERATURE SENSOR VALIDATION (Domain-specific)
+# =============================================================================
+
+shapes:TemperatureReadingShape a sh:NodeShape ;
+    sh:target [
+        a sh:SPARQLTarget ;
+        sh:select """
+            PREFIX : <https://saeki.ai/ontology/factory#>
+            SELECT ?reading
+            WHERE {
+                ?sensor a :TemperatureSensor .
+                ?sensor :generatedReading ?reading .
+            }
+        """ ;
+    ] ;
+    sh:name "Temperature Reading Validation" ;
+    
+    # Temperature sanity check (-50 to 500°C)
+    sh:property [
+        sh:path :readingValue ;
+        sh:minInclusive -50.0 ;
+        sh:maxInclusive 500.0 ;
+        sh:message "Temperature reading out of valid range (-50 to 500°C). Possible sensor fault." ;
+        sh:severity sh:Warning ;
+    ] .
+
+# =============================================================================
+# MANUFACTURING JOB VALIDATION
+# =============================================================================
+
+shapes:ManufacturingJobShape a sh:NodeShape ;
+    sh:targetClass :ManufacturingJob ;
+    sh:name "Manufacturing Job Validation" ;
+    
+    # Must have a workpiece
+    sh:property [
+        sh:path :hasWorkpiece ;
+        sh:class :Workpiece ;
+        sh:minCount 1 ;
+        sh:message "Job must have at least one workpiece assigned." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Must have a timestamp
+    sh:property [
+        sh:path :timestamp ;
+        sh:datatype xsd:dateTime ;
+        sh:minCount 1 ;
+        sh:message "Job must have a creation timestamp." ;
+        sh:severity sh:Violation ;
+    ] .
+
+# =============================================================================
+# OPERATION VALIDATION
+# =============================================================================
+
+shapes:OperationShape a sh:NodeShape ;
+    sh:targetClass :Operation ;
+    sh:name "Operation Validation" ;
+    
+    # Must be part of a job
+    sh:property [
+        sh:path :partOfJob ;
+        sh:class :ManufacturingJob ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Operation must belong to exactly one job." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Should specify material
+    sh:property [
+        sh:path :processesMaterial ;
+        sh:class :Material ;
+        sh:message "Operation should specify the material being processed." ;
+        sh:severity sh:Warning ;
+    ] .
+
+shapes:MillingOperationShape a sh:NodeShape ;
+    sh:targetClass :MillingOperation ;
+    sh:name "Milling Operation Validation" ;
+    
+    # Feed rate must be positive
+    sh:property [
+        sh:path :feedRate ;
+        sh:datatype xsd:double ;
+        sh:minExclusive 0.0 ;
+        sh:maxInclusive 5000.0 ;
+        sh:message "Feed rate must be 0-5000 mm/min." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Depth of cut must be positive
+    sh:property [
+        sh:path :depthOfCut ;
+        sh:datatype xsd:double ;
+        sh:minExclusive 0.0 ;
+        sh:maxInclusive 20.0 ;
+        sh:message "Depth of cut must be 0-20 mm." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Must use a tool
+    sh:property [
+        sh:path :usesTool ;
+        sh:class :Tool ;
+        sh:minCount 1 ;
+        sh:message "Milling operation must specify the cutting tool." ;
+        sh:severity sh:Violation ;
+    ] .
+
+shapes:PrintOperationShape a sh:NodeShape ;
+    sh:targetClass :PrintOperation ;
+    sh:name "Print Operation Validation" ;
+    
+    # Layer height sanity check
+    sh:property [
+        sh:path :layerHeight ;
+        sh:datatype xsd:double ;
+        sh:minExclusive 0.0 ;
+        sh:maxInclusive 1.0 ;
+        sh:message "Layer height must be 0-1 mm." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Current layer cannot exceed total
+    sh:sparql [
+        sh:message "Current layer cannot exceed total layers." ;
+        sh:severity sh:Violation ;
+        sh:select """
+            PREFIX : <https://saeki.ai/ontology/factory#>
+            SELECT $this ?current ?total
+            WHERE {
+                $this :currentLayer ?current .
+                $this :totalLayers ?total .
+                FILTER (?current > ?total)
+            }
+        """ ;
+    ] .
+
+# =============================================================================
+# TOOL VALIDATION
+# =============================================================================
+
+shapes:ToolShape a sh:NodeShape ;
+    sh:targetClass :Tool ;
+    sh:name "Tool Validation" ;
+    
+    # Tool life percentage must be 0-100
+    sh:property [
+        sh:path :toolLifeRemaining ;
+        sh:datatype xsd:double ;
+        sh:minInclusive 0.0 ;
+        sh:maxInclusive 100.0 ;
+        sh:message "Tool life remaining must be 0-100%." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Warn if tool life is low
+    sh:sparql [
+        sh:message "Tool life below 25% - schedule replacement." ;
+        sh:severity sh:Warning ;
+        sh:select """
+            PREFIX : <https://saeki.ai/ontology/factory#>
+            SELECT $this ?life
+            WHERE {
+                $this :toolLifeRemaining ?life .
+                FILTER (?life < 25.0)
+            }
+        """ ;
+    ] .
+
+# =============================================================================
+# ALERT VALIDATION
+# =============================================================================
+
+shapes:AlertShape a sh:NodeShape ;
+    sh:targetClass :Alert ;
+    sh:name "Alert Validation" ;
+    
+    # Must have severity
+    sh:property [
+        sh:path :hasSeverity ;
+        sh:class :AlertSeverity ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Alert must have exactly one severity level." ;
+        sh:severity sh:Violation ;
+    ] ;
+    
+    # Must be triggered by an anomaly
+    sh:property [
+        sh:path :triggeredBy ;
+        sh:class :Anomaly ;
+        sh:minCount 1 ;
+        sh:message "Alert must be triggered by an anomaly." ;
+        sh:severity sh:Violation ;
+    ] .
+
+# =============================================================================
+# WORKPIECE VALIDATION
+# =============================================================================
+
+shapes:WorkpieceShape a sh:NodeShape ;
+    sh:targetClass :Workpiece ;
+    sh:name "Workpiece Validation" ;
+    
+    # Must specify material
+    sh:property [
+        sh:path :madeOf ;
+        sh:class :Material ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "Workpiece must specify exactly one material." ;
+        sh:severity sh:Violation ;
+    ] .
+
+# =============================================================================
+# CROSS-CUTTING INTEGRITY RULES
+# =============================================================================
+
+shapes:SensorMachineConsistencyShape a sh:NodeShape ;
+    sh:targetClass :Sensor ;
+    sh:name "Sensor-Machine Consistency" ;
+    
+    # If sensor observes machine, machine should have sensor
+    sh:sparql [
+        sh:message "Bidirectional sensor-machine link missing." ;
+        sh:severity sh:Warning ;
+        sh:select """
+            PREFIX : <https://saeki.ai/ontology/factory#>
+            SELECT $this ?machine
+            WHERE {
+                $this :observes ?machine .
+                ?machine a :Machine .
+                FILTER NOT EXISTS {
+                    ?machine :hasSensor $this .
+                }
+            }
+        """ ;
+    ] .
