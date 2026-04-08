@@ -1,4 +1,4 @@
-# SAEKI Factory ONE Ontology
+# Factory ONE Ontology
 
 A semantic framework for autonomous factory digital twins. This ontology bridges low-level machine telemetry to high-level manufacturing logic, enabling AI agents to reason about physical manufacturing systems.
 
@@ -98,7 +98,7 @@ The ontology answers 15 key questions (see `queries/competency-questions.sparql`
 
 ## Modeled Equipment
 
-Based on SAEKI Factory ONE specifications:
+Based on Factory ONE specifications:
 
 - **5-Axis CNC** — DMG MORI DMU 50 with spindle sensors, axis encoders
 - **Industrial Robots** — KUKA KR 60-3 with joint encoders, torque sensing
@@ -139,4 +139,4 @@ Senior Knowledge Engineer
 
 ---
 
-*Built as a portfolio demonstration for SAEKI's Senior Ontology Engineer position.*
+*Built as a portfolio demonstration for a Senior Ontology Engineer position.*
